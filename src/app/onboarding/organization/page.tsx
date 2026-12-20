@@ -12,6 +12,7 @@ export default function OrganizationOnboardingPage() {
   const [slug, setSlug] = useState("");
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
+  const [message, setMessage] = useState("");
 
   function updateName(value: string) {
     setName(value);
@@ -53,6 +54,8 @@ export default function OrganizationOnboardingPage() {
       return;
     }
 
+    setMessage("Hospital registration submitted. It is pending CarePilot super-admin approval.");
+    setLoading(false);
     router.push("/dashboard");
     router.refresh();
   }
@@ -117,6 +120,11 @@ export default function OrganizationOnboardingPage() {
           {error ? (
             <p role="alert" className="mt-5 rounded-xl border border-red-100 bg-red-50 px-4 py-3 text-sm text-red-700">
               {error}
+            </p>
+          ) : null}
+          {message ? (
+            <p role="status" className="mt-5 rounded-xl border border-teal-100 bg-teal-50 px-4 py-3 text-sm text-teal-700">
+              {message}
             </p>
           ) : null}
 

@@ -169,6 +169,26 @@ export default async function DashboardPage() {
 
         <div className="mx-auto max-w-[1500px] px-6 py-8 lg:px-10">
           {memberships && memberships.length > 0 ? (
+            memberships.map((membership) => {
+              const organization = Array.isArray(membership.organizations)
+                ? membership.organizations[0]
+                : membership.organizations;
+              if (!organization || organization.status === "approved") return null;
+              return (
+                <div
+                  key={organization.id}
+                  className="mb-6 rounded-2xl border border-amber-200 bg-amber-50 px-5 py-4 text-sm text-amber-900"
+                  role="status"
+                >
+                  <strong>{organization.name}</strong> is {organization.status}.
+                  {organization.status === "pending"
+                    ? " CarePilot admin approval is required before clinical operations become available."
+                    : " Contact the platform administrator for access."}
+                </div>
+              );
+            })
+          ) : null}
+          {memberships && memberships.length > 0 ? (
             <>
               <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
                 {[

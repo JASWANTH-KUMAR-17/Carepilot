@@ -9,7 +9,7 @@ type Organization = {
   id: string;
   name: string;
   slug: string;
-  status: "pending" | "approved" | "suspended";
+  status: "pending" | "approved" | "suspended" | "rejected" | "archived";
 };
 
 export default function SuperAdminOrganizationsPage() {
@@ -18,6 +18,9 @@ export default function SuperAdminOrganizationsPage() {
   const [authorized, setAuthorized] = useState(false);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [message, setMessage] = useState("");
+  const [hospitalName, setHospitalName] = useState("");
+  const [hospitalSlug, setHospitalSlug] = useState("");
 
   useEffect(() => {
     async function load() {
@@ -85,6 +88,68 @@ export default function SuperAdminOrganizationsPage() {
     );
   }
 
+  async function createHospital(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setError("");
+    setMessage("");
+    const name = hospitalName.trim();
+    const slug = hospitalSlug.trim().toLowerCase();
+    const supabase = createClient();
+    const { data, error: createError } = await supabase.rpc(
+      "create_hospital_by_super_admin",
+      {
+        p_name: name,
+        p_slug: slug,
+      },
+    );
+    if (createError) {
+      setError(createError.message);
+      return;
+    }
+    setHospitalName("");
+    setHospitalSlug("");
+    setMessage("Hospital created and approved.");
+    const organizationId = data as string;
+    setOrganizations((current) => [
+      {
+        id: organizationId,
+        name,
+        slug,
+        status: "approved",
+      },
+      ...current,
+    ]);
+  }
+
+  async function removeHospital(organizationId: string) {
+    const reason = window.prompt(
+      "Enter the reason for removing this hospital",
+    );
+    if (!reason?.trim()) {
+      setError("Removal reason is required.");
+      return;
+    }
+    setError("");
+    setMessage("");
+    const supabase = createClient();
+    const { error: removeError } = await supabase.rpc("remove_hospital", {
+      p_organization_id: organizationId,
+      p_reason: reason.trim(),
+    });
+    if (removeError) {
+      setError(removeError.message);
+      return;
+    }
+    setOrganizations((current) =>
+      current.map((organization) =>
+        organization.id === organizationId
+          ? { ...organization, status: "archived" }
+          : organization,
+      ),
+    );
+    setMessage("Hospital removed and archived.");
+  }
+
   async function bootstrapSuperAdmin() {
     setError("");
     const supabase = createClient();
@@ -141,6 +206,44 @@ export default function SuperAdminOrganizationsPage() {
             {error}
           </p>
         ) : null}
+        {message ? (
+          <p role="status" className="mt-6 text-sm text-teal-700">
+            {message}
+          </p>
+        ) : null}
+
+        <form
+          onSubmit={createHospital}
+          className="mt-8 grid gap-4 rounded-xl border border-slate-200 bg-white p-6 md:grid-cols-[1fr_1fr_auto]"
+        >
+          <label className="text-sm font-medium text-slate-700">
+            Hospital name
+            <input
+              required
+              value={hospitalName}
+              onChange={(event) => setHospitalName(event.target.value)}
+              className="mt-2 w-full rounded-lg border border-slate-300 px-3 py-2.5"
+            />
+          </label>
+          <label className="text-sm font-medium text-slate-700">
+            Workspace slug
+            <input
+              required
+              pattern="[a-z0-9]+(?:-[a-z0-9]+)*"
+              value={hospitalSlug}
+              onChange={(event) =>
+                setHospitalSlug(event.target.value.toLowerCase())
+              }
+              className="mt-2 w-full rounded-lg border border-slate-300 px-3 py-2.5"
+            />
+          </label>
+          <button
+            type="submit"
+            className="mt-6 rounded-lg bg-slate-950 px-4 py-2.5 text-sm font-semibold text-white"
+          >
+            Add hospital
+          </button>
+        </form>
 
         <div className="mt-8 overflow-hidden rounded-xl border border-slate-200 bg-white">
           {organizations.length === 0 ? (
@@ -171,6 +274,15 @@ export default function SuperAdminOrganizationsPage() {
                       Approve
                     </button>
                   ) : null}
+                  {organization.status === "pending" ? (
+                    <button
+                      type="button"
+                      onClick={() => setStatus(organization.id, "rejected")}
+                      className="rounded-lg border border-slate-300 px-3 py-2 text-sm font-semibold text-slate-700"
+                    >
+                      Reject
+                    </button>
+                  ) : null}
                   {organization.status !== "suspended" ? (
                     <button
                       type="button"
@@ -187,6 +299,15 @@ export default function SuperAdminOrganizationsPage() {
                       className="rounded-lg border border-slate-300 px-3 py-2 text-sm font-semibold"
                     >
                       Reactivate
+                    </button>
+                  ) : null}
+                  {organization.status !== "archived" ? (
+                    <button
+                      type="button"
+                      onClick={() => removeHospital(organization.id)}
+                      className="rounded-lg border border-red-300 px-3 py-2 text-sm font-semibold text-red-700"
+                    >
+                      Remove
                     </button>
                   ) : null}
                 </div>

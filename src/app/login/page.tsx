@@ -122,6 +122,12 @@ export default function LoginPage() {
             >
               {loading ? "Signing in..." : "Sign in securely"}
             </button>
+            <p className="mt-5 text-center text-sm text-slate-500">
+              Need to register a hospital?{" "}
+              <Link href="/signup" className="font-bold text-teal-700">
+                Create an account
+              </Link>
+            </p>
           </form>
         </section>
       </div>
