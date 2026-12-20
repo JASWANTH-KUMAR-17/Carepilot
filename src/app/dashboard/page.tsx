@@ -60,6 +60,7 @@ export default async function DashboardPage() {
           <a href="/appointments" className="flex items-center gap-3 rounded-xl px-3 py-3 transition hover:bg-slate-50"><span>▦</span> Appointments</a>
           <a href="/medical-records" className="flex items-center gap-3 rounded-xl px-3 py-3 transition hover:bg-slate-50"><span>▤</span> Medical records</a>
           <a href="/staff" className="flex items-center gap-3 rounded-xl px-3 py-3 transition hover:bg-slate-50"><span>✚</span> Care team</a>
+          <a href="/admin/hospital" className="flex items-center gap-3 rounded-xl px-3 py-3 transition hover:bg-slate-50"><span>⌑</span> Hospital setup</a>
         </nav>
         <div className="mt-7 border-t border-slate-100 pt-5 text-xs font-bold uppercase tracking-wider text-slate-400">Workspace</div>
         <nav className="mt-2 space-y-1 text-sm font-bold text-slate-500">
@@ -156,6 +157,7 @@ export default async function DashboardPage() {
                     ["Schedule visit", "/appointments"],
                     ["Add clinical record", "/medical-records"],
                     ["Invite staff", "/admin/staff"],
+                    ["Configure hospital", "/admin/hospital"],
                   ].map(([label, href]) => (
                     <a key={label} href={href} className="cp-card rounded-2xl p-4 text-sm font-bold text-slate-700 transition hover:border-teal-300 hover:text-teal-700">
                       {label} <span className="float-right">→</span>
