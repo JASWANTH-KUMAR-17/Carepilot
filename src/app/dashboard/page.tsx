@@ -124,6 +124,12 @@ export default async function DashboardPage() {
                 <article className="rounded-xl border border-slate-200 bg-white p-5">
                   <p className="text-sm text-slate-500">Appointments</p>
                   <strong className="mt-2 block text-2xl text-slate-950">0</strong>
+                  <a
+                    href="/appointments"
+                    className="mt-3 inline-flex text-sm font-semibold text-teal-700"
+                  >
+                    Manage appointments
+                  </a>
                 </article>
               </div>
             </section>
