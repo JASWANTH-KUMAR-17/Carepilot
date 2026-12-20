@@ -12,6 +12,7 @@ type Organization = {
 
 type Patient = {
   id: string;
+  patient_code: string | null;
   full_name: string;
   email: string | null;
   phone: string;
@@ -30,6 +31,12 @@ export default function PatientsPage() {
   const [phone, setPhone] = useState("");
   const [dateOfBirth, setDateOfBirth] = useState("");
   const [sex, setSex] = useState("");
+  const [address, setAddress] = useState("");
+  const [bloodGroup, setBloodGroup] = useState("");
+  const [allergies, setAllergies] = useState("");
+  const [emergencyName, setEmergencyName] = useState("");
+  const [emergencyPhone, setEmergencyPhone] = useState("");
+  const [consentAccepted, setConsentAccepted] = useState(false);
   const [search, setSearch] = useState("");
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
@@ -72,7 +79,7 @@ export default function PatientsPage() {
         setOrganizationId(available[0].id);
         const { data, error: patientsError } = await supabase
           .from("patients")
-          .select("id, full_name, email, phone, date_of_birth, sex, status")
+          .select("id, patient_code, full_name, email, phone, date_of_birth, sex, status")
           .eq("organization_id", available[0].id)
           .order("created_at", { ascending: false });
 
@@ -92,7 +99,7 @@ export default function PatientsPage() {
     const supabase = createClient();
     let query = supabase
       .from("patients")
-      .select("id, full_name, email, phone, date_of_birth, sex, status")
+      .select("id, patient_code, full_name, email, phone, date_of_birth, sex, status")
       .eq("organization_id", selectedOrganizationId)
       .order("created_at", { ascending: false });
 
@@ -146,6 +153,11 @@ export default function PatientsPage() {
       }
     }
 
+    if (!consentAccepted) {
+      setError("Patient consent is required before registration.");
+      return;
+    }
+
     setSaving(true);
 
     const supabase = createClient();
@@ -159,16 +171,32 @@ export default function PatientsPage() {
       return;
     }
 
-    const { error: insertError } = await supabase.from("patients").insert({
-      organization_id: organizationId,
-      full_name: fullName.trim(),
-      email: email.trim() ? email.trim().toLowerCase() : null,
-      phone: phone.trim(),
-      date_of_birth: dateOfBirth || null,
-      sex: sex || null,
-      status: "active",
-      created_by: user.id,
-    });
+    const { data: codeData } = await supabase.rpc(
+      "generate_patient_code",
+      { p_organization_id: organizationId },
+    );
+
+    const patientCode = codeData as string | null;
+    const { data: patient, error: insertError } = await supabase
+      .from("patients")
+      .insert({
+        organization_id: organizationId,
+        patient_code: patientCode,
+        full_name: fullName.trim(),
+        email: email.trim() ? email.trim().toLowerCase() : null,
+        phone: phone.trim(),
+        date_of_birth: dateOfBirth || null,
+        sex: sex || null,
+        address: address.trim() || null,
+        blood_group: bloodGroup || null,
+        allergies: allergies.trim() || null,
+        emergency_contact_name: emergencyName.trim() || null,
+        emergency_contact_phone: emergencyPhone.trim() || null,
+        status: "active",
+        created_by: user.id,
+      })
+      .select("id")
+      .single();
 
     setSaving(false);
 
@@ -179,6 +207,17 @@ export default function PatientsPage() {
           : insertError.message,
       );
       return;
+    }
+
+    if (patient) {
+      await supabase.from("patient_consents").insert({
+        organization_id: organizationId,
+        patient_id: patient.id,
+        consent_type: "patient_registration",
+        consent_version: "1.0",
+        accepted_at: new Date().toISOString(),
+        recorded_by: user.id,
+      });
     }
 
     setFullName("");
@@ -294,7 +333,81 @@ export default function PatientsPage() {
                     <option value="intersex">Intersex</option>
                   </select>
                 </label>
+
+                <label className="text-sm font-medium text-slate-700">
+                  Address
+                  <input
+                    type="text"
+                    maxLength={500}
+                    value={address}
+                    onChange={(event) => setAddress(event.target.value)}
+                    className="mt-2 w-full rounded-lg border border-slate-300 px-3 py-2.5"
+                  />
+                </label>
+
+                <label className="text-sm font-medium text-slate-700">
+                  Blood group
+                  <select
+                    value={bloodGroup}
+                    onChange={(event) => setBloodGroup(event.target.value)}
+                    className="mt-2 w-full rounded-lg border border-slate-300 px-3 py-2.5"
+                  >
+                    <option value="">Not recorded</option>
+                    <option value="A+">A+</option>
+                    <option value="A-">A-</option>
+                    <option value="B+">B+</option>
+                    <option value="B-">B-</option>
+                    <option value="AB+">AB+</option>
+                    <option value="AB-">AB-</option>
+                    <option value="O+">O+</option>
+                    <option value="O-">O-</option>
+                  </select>
+                </label>
+
+                <label className="text-sm font-medium text-slate-700">
+                  Allergies
+                  <input
+                    type="text"
+                    maxLength={500}
+                    value={allergies}
+                    onChange={(event) => setAllergies(event.target.value)}
+                    placeholder="Known allergies, if any"
+                    className="mt-2 w-full rounded-lg border border-slate-300 px-3 py-2.5"
+                  />
+                </label>
+
+                <label className="text-sm font-medium text-slate-700">
+                  Emergency contact name
+                  <input
+                    type="text"
+                    maxLength={200}
+                    value={emergencyName}
+                    onChange={(event) => setEmergencyName(event.target.value)}
+                    className="mt-2 w-full rounded-lg border border-slate-300 px-3 py-2.5"
+                  />
+                </label>
+
+                <label className="text-sm font-medium text-slate-700">
+                  Emergency contact phone
+                  <input
+                    type="tel"
+                    maxLength={30}
+                    value={emergencyPhone}
+                    onChange={(event) => setEmergencyPhone(event.target.value)}
+                    className="mt-2 w-full rounded-lg border border-slate-300 px-3 py-2.5"
+                  />
+                </label>
               </div>
+
+              <label className="mt-5 flex items-start gap-3 rounded-xl border border-slate-200 bg-slate-50 p-4 text-sm text-slate-700">
+                <input
+                  type="checkbox"
+                  checked={consentAccepted}
+                  onChange={(event) => setConsentAccepted(event.target.checked)}
+                  className="mt-0.5"
+                />
+                <span>I confirm that patient registration consent has been obtained and recorded.</span>
+              </label>
 
               {error ? (
                 <p role="alert" className="mt-4 text-sm text-red-700">
