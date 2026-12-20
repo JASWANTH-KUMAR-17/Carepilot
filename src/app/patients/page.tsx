@@ -129,6 +129,23 @@ export default function PatientsPage() {
     event.preventDefault();
     setError("");
     setMessage("");
+
+    if (email.trim()) {
+      const normalizedEmail = email.trim().toLowerCase();
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalizedEmail)) {
+        setError("Enter a valid email address such as name@example.com.");
+        return;
+      }
+    }
+
+    if (dateOfBirth) {
+      const birthDate = new Date(`${dateOfBirth}T00:00:00`);
+      if (birthDate > new Date()) {
+        setError("Date of birth cannot be in the future.");
+        return;
+      }
+    }
+
     setSaving(true);
 
     const supabase = createClient();
@@ -145,7 +162,7 @@ export default function PatientsPage() {
     const { error: insertError } = await supabase.from("patients").insert({
       organization_id: organizationId,
       full_name: fullName.trim(),
-      email: email.trim() || null,
+      email: email.trim() ? email.trim().toLowerCase() : null,
       phone: phone.trim(),
       date_of_birth: dateOfBirth || null,
       sex: sex || null,
@@ -156,7 +173,11 @@ export default function PatientsPage() {
     setSaving(false);
 
     if (insertError) {
-      setError(insertError.message);
+      setError(
+        insertError.message.includes("patients_email_check")
+          ? "Enter a valid email address such as name@example.com."
+          : insertError.message,
+      );
       return;
     }
 
