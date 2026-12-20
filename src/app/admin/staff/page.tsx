@@ -19,6 +19,16 @@ type Invitation = {
   expires_at: string;
 };
 
+type Member = {
+  user_id: string;
+  role: string;
+  status: string;
+  profile: {
+    full_name: string | null;
+    email: string | null;
+  } | null;
+};
+
 export default function StaffInvitationsPage() {
   const router = useRouter();
   const [organizations, setOrganizations] = useState<Organization[]>([]);
@@ -26,6 +36,7 @@ export default function StaffInvitationsPage() {
   const [email, setEmail] = useState("");
   const [role, setRole] = useState("doctor");
   const [invitations, setInvitations] = useState<Invitation[]>([]);
+  const [members, setMembers] = useState<Member[]>([]);
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
   const [loading, setLoading] = useState(true);
@@ -62,7 +73,10 @@ export default function StaffInvitationsPage() {
       setOrganizations(available);
       if (available[0]) {
         setOrganizationId(available[0].id);
-        await loadInvitations(available[0].id);
+        await Promise.all([
+          loadInvitations(available[0].id),
+          loadMembers(available[0].id),
+        ]);
       }
       setLoading(false);
     }
@@ -85,13 +99,46 @@ export default function StaffInvitationsPage() {
     setInvitations(data ?? []);
   }
 
+  async function loadMembers(selectedOrganizationId: string) {
+    const supabase = createClient();
+    const { data, error: membersError } = await supabase
+      .from("organization_memberships")
+      .select("user_id, role, status, profiles(full_name, email)")
+      .eq("organization_id", selectedOrganizationId)
+      .order("role");
+
+    if (membersError) {
+      setError(membersError.message);
+      return;
+    }
+
+    setMembers(
+      (data ?? []).map((member) => {
+        const profile = Array.isArray(member.profiles)
+          ? member.profiles[0]
+          : member.profiles;
+        return {
+          user_id: member.user_id,
+          role: member.role,
+          status: member.status,
+          profile: profile
+            ? { full_name: profile.full_name, email: profile.email }
+            : null,
+        };
+      }),
+    );
+  }
+
   async function handleOrganizationChange(
     event: React.ChangeEvent<HTMLSelectElement>,
   ) {
     const selectedOrganizationId = event.target.value;
     setOrganizationId(selectedOrganizationId);
     setError("");
-    await loadInvitations(selectedOrganizationId);
+    await Promise.all([
+      loadInvitations(selectedOrganizationId),
+      loadMembers(selectedOrganizationId),
+    ]);
   }
 
   async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
@@ -116,6 +163,47 @@ export default function StaffInvitationsPage() {
     setMessage("Invitation created.");
     await loadInvitations(organizationId);
     void invitationId;
+  }
+
+  async function updateMember(
+    userId: string,
+    updates: { role?: string; status?: string },
+  ) {
+    setError("");
+    setMessage("");
+    const supabase = createClient();
+    const { error: updateError } = await supabase
+      .from("organization_memberships")
+      .update(updates)
+      .eq("organization_id", organizationId)
+      .eq("user_id", userId);
+
+    if (updateError) {
+      setError(updateError.message);
+      return;
+    }
+
+    setMessage("Staff membership updated.");
+    await loadMembers(organizationId);
+  }
+
+  async function revokeInvitation(invitationId: string) {
+    setError("");
+    setMessage("");
+    const supabase = createClient();
+    const { error: revokeError } = await supabase
+      .from("organization_invitations")
+      .update({ status: "revoked" })
+      .eq("id", invitationId)
+      .eq("organization_id", organizationId);
+
+    if (revokeError) {
+      setError(revokeError.message);
+      return;
+    }
+
+    setMessage("Invitation revoked.");
+    await loadInvitations(organizationId);
   }
 
   if (loading) {
@@ -208,6 +296,59 @@ export default function StaffInvitationsPage() {
               </button>
             </form>
 
+            <div className="mt-8">
+              <h2 className="text-xl font-bold text-slate-950">Staff members</h2>
+              <div className="mt-4 space-y-3">
+                {members.length === 0 ? (
+                  <p className="rounded-xl border border-slate-200 bg-white p-6 text-sm text-slate-600">
+                    No staff members found.
+                  </p>
+                ) : (
+                  members.map((member) => (
+                    <article
+                      key={member.user_id}
+                      className="grid gap-4 rounded-xl border border-slate-200 bg-white p-5 md:grid-cols-[1fr_180px_180px]"
+                    >
+                      <div>
+                        <p className="font-semibold text-slate-950">
+                          {member.profile?.full_name || "Unnamed staff"}
+                        </p>
+                        <p className="mt-1 text-sm text-slate-500">
+                          {member.profile?.email || "No email"}
+                        </p>
+                      </div>
+                      <select
+                        value={member.role}
+                        onChange={(event) =>
+                          updateMember(member.user_id, { role: event.target.value })
+                        }
+                        className="h-10 rounded-lg border border-slate-300 px-3 text-sm"
+                      >
+                        <option value="admin">Admin</option>
+                        <option value="doctor">Doctor</option>
+                        <option value="nurse">Nurse</option>
+                        <option value="receptionist">Receptionist</option>
+                        <option value="accountant">Accountant</option>
+                      </select>
+                      <select
+                        value={member.status}
+                        onChange={(event) =>
+                          updateMember(member.user_id, {
+                            status: event.target.value,
+                          })
+                        }
+                        className="h-10 rounded-lg border border-slate-300 px-3 text-sm"
+                      >
+                        <option value="active">Active</option>
+                        <option value="inactive">Inactive</option>
+                        <option value="invited">Invited</option>
+                      </select>
+                    </article>
+                  ))
+                )}
+              </div>
+            </div>
+
             <div className="mt-8 overflow-hidden rounded-xl border border-slate-200 bg-white">
               {invitations.length === 0 ? (
                 <p className="p-6 text-sm text-slate-600">
@@ -229,9 +370,18 @@ export default function StaffInvitationsPage() {
                         </p>
                       </div>
                       {invitation.status === "pending" ? (
-                        <code className="max-w-full break-all rounded bg-slate-100 px-3 py-2 text-xs">
-                          /accept-invite/{invitation.token}
-                        </code>
+                        <div className="flex items-center gap-2">
+                          <code className="max-w-full break-all rounded bg-slate-100 px-3 py-2 text-xs">
+                            /accept-invite/{invitation.token}
+                          </code>
+                          <button
+                            type="button"
+                            onClick={() => revokeInvitation(invitation.id)}
+                            className="rounded-lg border border-red-300 px-3 py-2 text-xs font-semibold text-red-700"
+                          >
+                            Revoke
+                          </button>
+                        </div>
                       ) : null}
                     </div>
                   </article>

@@ -85,6 +85,20 @@ export default function SuperAdminOrganizationsPage() {
     );
   }
 
+  async function bootstrapSuperAdmin() {
+    setError("");
+    const supabase = createClient();
+    const { error: bootstrapError } =
+      await supabase.rpc("bootstrap_super_admin");
+
+    if (bootstrapError) {
+      setError(bootstrapError.message);
+      return;
+    }
+
+    window.location.reload();
+  }
+
   if (loading) {
     return (
       <main className="flex min-h-screen items-center justify-center">
@@ -96,9 +110,18 @@ export default function SuperAdminOrganizationsPage() {
   if (!authorized) {
     return (
       <main className="flex min-h-screen items-center justify-center px-6">
-        <p role="alert" className="rounded-lg border border-red-200 bg-red-50 px-5 py-4 text-sm text-red-700">
-          {error || "Access denied."}
-        </p>
+        <div className="w-full max-w-md text-center">
+          <p role="alert" className="rounded-lg border border-red-200 bg-red-50 px-5 py-4 text-sm text-red-700">
+            {error || "Access denied."}
+          </p>
+          <button
+            type="button"
+            onClick={bootstrapSuperAdmin}
+            className="mt-5 rounded-lg bg-teal-700 px-4 py-2.5 text-sm font-semibold text-white"
+          >
+            Bootstrap first super administrator
+          </button>
+        </div>
       </main>
     );
   }
