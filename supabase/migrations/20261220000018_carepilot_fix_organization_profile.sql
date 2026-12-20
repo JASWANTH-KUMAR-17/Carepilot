@@ -31,6 +31,14 @@ begin
   from auth.users
   where id = auth.uid();
 
+  if char_length(trim(v_full_name)) < 2 then
+    v_full_name := split_part(v_auth_email, '@', 1);
+  end if;
+
+  if char_length(trim(v_full_name)) < 2 then
+    v_full_name := 'CarePilot User';
+  end if;
+
   insert into public.profiles (id, email, full_name)
   values (auth.uid(), v_auth_email, v_full_name)
   on conflict (id) do update
