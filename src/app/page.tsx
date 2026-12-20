@@ -11,9 +11,12 @@ export default function Home() {
         <p className="mt-4 text-lg text-slate-600">
           Secure multi-tenant healthcare management platform.
         </p>
-        <div className="mt-8 inline-flex rounded-full border border-slate-200 bg-white px-4 py-2 text-sm text-slate-600">
-          Supabase foundation ready
-        </div>
+        <a
+          href="/login"
+          className="mt-8 inline-flex rounded-full bg-teal-700 px-5 py-3 text-sm font-semibold text-white"
+        >
+          Sign in
+        </a>
       </section>
     </main>
   );
