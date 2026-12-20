@@ -24,6 +24,12 @@ export default async function DashboardPage() {
       <div className="mx-auto max-w-5xl">
         <h1 className="text-3xl font-bold text-slate-950">CarePilot Dashboard</h1>
         <p className="mt-2 text-slate-600">{user.email}</p>
+        <a
+          href="/onboarding/profile"
+          className="mt-4 inline-flex text-sm font-semibold text-teal-700"
+        >
+          Complete profile
+        </a>
 
         {memberships && memberships.length > 0 ? (
           <div className="mt-8 grid gap-4 sm:grid-cols-2">
