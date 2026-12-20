@@ -5,7 +5,7 @@
 | Project audit | Completed | Existing project, Supabase, GitHub and Vercel baseline reviewed |
 | UI foundation | Completed | Public, login, organization and dashboard experience redesigned |
 | Authentication | Completed | Supabase email/password authentication and protected routes |
-| Multi-hospital system | Implemented | Organizations, memberships and RLS isolation |
+| Multi-hospital system | Completed | Normal signup, pending approval, reject/suspend/remove and super-admin cross-hospital access |
 | Permissions | Implemented | Hospital, platform and clinical role boundaries |
 | Hospital branches | Implemented | Branch records and branch management page |
 | Departments | Implemented | Department records and department management page |
