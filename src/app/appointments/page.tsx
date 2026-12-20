@@ -13,6 +13,7 @@ type AppointmentStatus =
   | "checked_in"
   | "completed"
   | "cancelled"
+  | "rescheduled"
   | "no_show";
 type Appointment = {
   id: string;
@@ -38,6 +39,16 @@ export default function AppointmentsPage() {
   const [message, setMessage] = useState("");
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const [history, setHistory] = useState<
+    Array<{
+      id: string;
+      appointment_id: string;
+      previous_status: AppointmentStatus | null;
+      new_status: AppointmentStatus;
+      reason: string | null;
+      created_at: string;
+    }>
+  >([]);
 
   useEffect(() => {
     async function load() {
@@ -115,6 +126,14 @@ export default function AppointmentsPage() {
       return;
     }
     setAppointments(data ?? []);
+
+    const { data: historyData } = await supabase
+      .from("appointment_status_history")
+      .select("id, appointment_id, previous_status, new_status, reason, created_at")
+      .eq("organization_id", selectedOrganizationId)
+      .order("created_at", { ascending: false })
+      .limit(50);
+    setHistory(historyData ?? []);
   }
 
   async function handleOrganizationChange(
@@ -152,6 +171,22 @@ export default function AppointmentsPage() {
       return;
     }
 
+    const { data: conflicts } = await supabase
+      .from("appointments")
+      .select("id")
+      .eq("organization_id", organizationId)
+      .neq("status", "cancelled")
+      .neq("status", "no_show")
+      .lt("starts_at", new Date(endsAt).toISOString())
+      .gt("ends_at", new Date(startsAt).toISOString())
+      .limit(1);
+
+    if (conflicts && conflicts.length > 0) {
+      setSaving(false);
+      setError("This time conflicts with another appointment.");
+      return;
+    }
+
     const { error: insertError } = await supabase.from("appointments").insert({
       organization_id: organizationId,
       patient_id: patientId,
@@ -177,11 +212,67 @@ export default function AppointmentsPage() {
     await loadAppointments(organizationId);
   }
 
+  async function rescheduleAppointment(appointment: Appointment) {
+    const startsAtValue = window.prompt(
+      "Enter the new start date and time (YYYY-MM-DDTHH:mm)",
+      new Date(appointment.starts_at).toISOString().slice(0, 16),
+    );
+    if (!startsAtValue) return;
+    const endsAtValue = window.prompt(
+      "Enter the new end date and time (YYYY-MM-DDTHH:mm)",
+      new Date(appointment.ends_at).toISOString().slice(0, 16),
+    );
+    if (!endsAtValue) return;
+    const reason = window.prompt("Reason for rescheduling", appointment.reason || "");
+
+    setError("");
+    const supabase = createClient();
+    const { error: rescheduleError } = await supabase.rpc(
+      "reschedule_appointment",
+      {
+        p_appointment_id: appointment.id,
+        p_starts_at: new Date(startsAtValue).toISOString(),
+        p_ends_at: new Date(endsAtValue).toISOString(),
+        p_reason: reason?.trim() || null,
+      },
+    );
+    if (rescheduleError) {
+      setError(rescheduleError.message);
+      return;
+    }
+    setMessage("Appointment rescheduled.");
+    await loadAppointments(organizationId);
+  }
+
+  async function cancelAppointment(appointmentId: string) {
+    const reason = window.prompt("Reason for cancellation");
+    if (!reason?.trim()) {
+      setError("Cancellation reason is required.");
+      return;
+    }
+    setError("");
+    const supabase = createClient();
+    const { error: cancelError } = await supabase.rpc("cancel_appointment", {
+      p_appointment_id: appointmentId,
+      p_reason: reason.trim(),
+    });
+    if (cancelError) {
+      setError(cancelError.message);
+      return;
+    }
+    setMessage("Appointment cancelled.");
+    await loadAppointments(organizationId);
+  }
+
   async function updateStatus(
     appointmentId: string,
     status: AppointmentStatus,
   ) {
     setError("");
+    if (status === "rescheduled") {
+      setError("Use the Reschedule action with new date and time.");
+      return;
+    }
     const supabase = createClient();
     const { error: updateError } = await supabase
       .from("appointments")
@@ -218,6 +309,7 @@ export default function AppointmentsPage() {
               Join or create an organization before scheduling appointments.
             </p>
           </div>
+
         ) : (
           <>
             <form
@@ -354,13 +446,52 @@ export default function AppointmentsPage() {
                         <option value="checked_in">Checked in</option>
                         <option value="completed">Completed</option>
                         <option value="cancelled">Cancelled</option>
+                        <option value="rescheduled">Rescheduled</option>
                         <option value="no_show">No show</option>
                       </select>
+                      <div className="mt-2 flex gap-2 md:col-start-3">
+                        <button
+                          type="button"
+                          onClick={() => rescheduleAppointment(appointment)}
+                          className="rounded-lg border border-slate-300 px-3 py-2 text-xs font-bold"
+                        >
+                          Reschedule
+                        </button>
+                        {appointment.status !== "cancelled" ? (
+                          <button
+                            type="button"
+                            onClick={() => cancelAppointment(appointment.id)}
+                            className="rounded-lg border border-red-200 px-3 py-2 text-xs font-bold text-red-700"
+                          >
+                            Cancel
+                          </button>
+                        ) : null}
+                      </div>
                     </article>
                   );
                 })
               )}
             </div>
+            {history.length > 0 ? (
+              <section className="mt-6 rounded-xl border border-slate-200 bg-white p-5">
+                <h2 className="font-bold text-slate-950">Status history</h2>
+                <div className="mt-4 space-y-2">
+                  {history.slice(0, 12).map((item) => (
+                    <article key={item.id} className="flex items-center justify-between rounded-lg border border-slate-100 px-3 py-2 text-sm">
+                      <p>
+                        <strong>{item.previous_status || "new"}</strong>
+                        {" → "}
+                        <strong>{item.new_status}</strong>
+                        {item.reason ? ` · ${item.reason}` : ""}
+                      </p>
+                      <time className="text-xs text-slate-500">
+                        {new Date(item.created_at).toLocaleString()}
+                      </time>
+                    </article>
+                  ))}
+                </div>
+              </section>
+            ) : null}
           </>
         )}
       </div>
