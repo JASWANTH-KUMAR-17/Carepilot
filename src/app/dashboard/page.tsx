@@ -171,6 +171,18 @@ export default async function DashboardPage() {
                     Open monitoring
                   </a>
                 </article>
+                <article className="rounded-xl border border-slate-200 bg-white p-5 sm:col-span-3">
+                  <p className="text-sm text-slate-500">AI assistant</p>
+                  <strong className="mt-2 block text-2xl text-slate-950">
+                    Operational help
+                  </strong>
+                  <a
+                    href="/ai"
+                    className="mt-3 inline-flex text-sm font-semibold text-teal-700"
+                  >
+                    Open CarePilot AI
+                  </a>
+                </article>
               </div>
             </section>
           </>
