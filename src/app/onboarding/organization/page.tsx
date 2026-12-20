@@ -1,6 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
+import Link from "next/link";
 import { useState } from "react";
 
 import { createClient } from "@/lib/supabase/client";
@@ -57,68 +58,82 @@ export default function OrganizationOnboardingPage() {
   }
 
   return (
-    <main className="flex min-h-screen items-center justify-center px-6">
-      <form
-        onSubmit={handleSubmit}
-        className="w-full max-w-lg rounded-2xl border border-slate-200 bg-white p-8 shadow-sm"
-      >
-        <p className="text-sm font-semibold text-teal-700">Organization setup</p>
-        <h1 className="mt-2 text-3xl font-bold text-slate-950">
-          Create your healthcare workspace
-        </h1>
-        <p className="mt-3 text-sm text-slate-600">
-          Create the organization you own. You will become its hospital owner.
-        </p>
+    <main className="cp-grid relative flex min-h-screen items-center justify-center overflow-hidden px-6 py-10">
+      <div className="absolute -left-32 -top-32 h-96 w-96 rounded-full bg-teal-200/35 blur-3xl" />
+      <div className="absolute -bottom-40 -right-32 h-[420px] w-[420px] rounded-full bg-cyan-100/60 blur-3xl" />
+      <div className="relative z-10 grid w-full max-w-5xl overflow-hidden rounded-[32px] border border-slate-200 bg-white cp-shadow lg:grid-cols-[0.85fr_1.15fr]">
+        <aside className="hidden bg-slate-950 p-10 text-white lg:flex lg:flex-col lg:justify-between">
+          <Link href="/" className="flex items-center gap-3">
+            <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-teal-400 text-xl font-black text-slate-950">+</span>
+            <span className="text-xl font-black">CarePilot</span>
+          </Link>
+          <div>
+            <p className="text-xs font-black uppercase tracking-[0.18em] text-teal-300">Organization setup</p>
+            <h2 className="mt-4 text-4xl font-black leading-tight">One workspace. Every care team.</h2>
+            <p className="mt-5 text-sm leading-7 text-slate-300">Create a protected environment for patients, clinicians, appointments, and records.</p>
+          </div>
+          <p className="text-xs text-slate-500">Step 1 of 1 · Workspace creation</p>
+        </aside>
 
-        <label className="mt-8 block text-sm font-medium text-slate-700">
-          Organization name
-          <input
-            type="text"
-            required
-            minLength={2}
-            maxLength={200}
-            value={name}
-            onChange={(event) => updateName(event.target.value)}
-            placeholder="Example Healthcare Hospital"
-            className="mt-2 w-full rounded-lg border border-slate-300 px-3 py-2.5"
-          />
-        </label>
-
-        <label className="mt-5 block text-sm font-medium text-slate-700">
-          Workspace URL name
-          <input
-            type="text"
-            required
-            pattern="[a-z0-9]+(?:-[a-z0-9]+)*"
-            value={slug}
-            onChange={(event) => setSlug(event.target.value.toLowerCase())}
-            placeholder="example-healthcare"
-            className="mt-2 w-full rounded-lg border border-slate-300 px-3 py-2.5"
-          />
-        </label>
-
-        {error ? (
-          <p role="alert" className="mt-4 text-sm text-red-700">
-            {error}
+        <form onSubmit={handleSubmit} className="p-7 sm:p-10">
+          <p className="text-xs font-black uppercase tracking-[0.16em] text-teal-700">Create workspace</p>
+          <h1 className="mt-3 text-3xl font-black tracking-tight text-slate-950 sm:text-4xl">
+            Set up your healthcare organization
+          </h1>
+          <p className="mt-3 text-sm leading-6 text-slate-500">
+            Choose a clear name and workspace address. You will become the hospital owner.
           </p>
-        ) : null}
 
-        <div className="mt-6 flex items-center gap-3">
-          <button
-            type="submit"
-            disabled={loading}
-            className="rounded-lg bg-teal-700 px-5 py-3 text-sm font-semibold text-white disabled:opacity-60"
-          >
-            {loading ? "Creating..." : "Create organization"}
-          </button>
-          <a
-            href="/dashboard"
-            className="rounded-lg border border-slate-300 px-5 py-3 text-sm font-semibold"
-          >
-            Cancel
-          </a>
-        </div>
-      </form>
+          <label className="mt-8 block text-sm font-bold text-slate-700">
+            Organization name
+            <input
+              type="text"
+              required
+              minLength={2}
+              maxLength={200}
+              value={name}
+              onChange={(event) => updateName(event.target.value)}
+              placeholder="Example Healthcare Hospital"
+              className="mt-2 w-full rounded-xl border border-slate-200 px-4 py-3.5 outline-none transition focus:border-teal-500 focus:ring-4 focus:ring-teal-100"
+            />
+          </label>
+
+          <label className="mt-5 block text-sm font-bold text-slate-700">
+            Workspace URL name
+            <div className="mt-2 flex rounded-xl border border-slate-200 focus-within:border-teal-500 focus-within:ring-4 focus-within:ring-teal-100">
+              <span className="flex items-center px-4 text-sm text-slate-400">/</span>
+              <input
+                type="text"
+                required
+                pattern="[a-z0-9]+(?:-[a-z0-9]+)*"
+                value={slug}
+                onChange={(event) => setSlug(event.target.value.toLowerCase())}
+                placeholder="example-healthcare"
+                className="min-w-0 flex-1 rounded-r-xl px-1 py-3.5 pr-4 text-sm outline-none"
+              />
+            </div>
+          </label>
+
+          {error ? (
+            <p role="alert" className="mt-5 rounded-xl border border-red-100 bg-red-50 px-4 py-3 text-sm text-red-700">
+              {error}
+            </p>
+          ) : null}
+
+          <div className="mt-7 flex items-center gap-3">
+            <button
+              type="submit"
+              disabled={loading}
+              className="rounded-xl bg-teal-700 px-5 py-3.5 text-sm font-bold text-white shadow-lg shadow-teal-700/15 transition hover:-translate-y-0.5 disabled:opacity-60"
+            >
+              {loading ? "Creating workspace..." : "Create organization"}
+            </button>
+            <a href="/dashboard" className="rounded-xl border border-slate-200 px-5 py-3.5 text-sm font-bold text-slate-600">
+              Cancel
+            </a>
+          </div>
+        </form>
+      </div>
     </main>
   );
 }
