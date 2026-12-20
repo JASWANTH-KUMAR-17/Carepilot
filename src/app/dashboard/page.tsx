@@ -23,39 +23,105 @@ export default async function DashboardPage() {
     <main className="min-h-screen px-6 py-12">
       <div className="mx-auto max-w-5xl">
         <h1 className="text-3xl font-bold text-slate-950">CarePilot Dashboard</h1>
-        <p className="mt-2 text-slate-600">{user.email}</p>
-        <a
-          href="/onboarding/profile"
-          className="mt-4 inline-flex text-sm font-semibold text-teal-700"
-        >
-          Complete profile
-        </a>
+        <div className="mt-2 flex flex-wrap items-center gap-3 text-sm text-slate-600">
+          <span>{user.email}</span>
+          <a
+            href="/onboarding/profile"
+            className="font-semibold text-teal-700"
+          >
+            Complete profile
+          </a>
+        </div>
 
         {memberships && memberships.length > 0 ? (
-          <div className="mt-8 grid gap-4 sm:grid-cols-2">
-            {memberships.map((membership) => {
-              const organization = Array.isArray(membership.organizations)
-                ? membership.organizations[0]
-                : membership.organizations;
+          <>
+            <div className="mt-8 grid gap-4 sm:grid-cols-2">
+              {memberships.map((membership) => {
+                const organization = Array.isArray(membership.organizations)
+                  ? membership.organizations[0]
+                  : membership.organizations;
 
-              return (
-                <article
-                  key={organization?.id}
-                  className="rounded-xl border border-slate-200 bg-white p-5"
-                >
-                  <h2 className="font-semibold text-slate-950">
-                    {organization?.name}
-                  </h2>
-                  <p className="mt-2 text-sm text-slate-600">
-                    Role: {membership.role}
-                  </p>
-                  <p className="text-sm text-slate-600">
-                    Organization status: {organization?.status}
-                  </p>
+                const canManageStaff =
+                  membership.role === "hospital_owner" ||
+                  membership.role === "admin";
+
+                return (
+                  <article
+                    key={organization?.id}
+                    className="rounded-xl border border-slate-200 bg-white p-5"
+                  >
+                    <div className="flex items-start justify-between gap-4">
+                      <div>
+                        <h2 className="font-semibold text-slate-950">
+                          {organization?.name}
+                        </h2>
+                        <p className="mt-2 text-sm text-slate-600">
+                          Role: {membership.role}
+                        </p>
+                      </div>
+                      <span
+                        className={`rounded-full px-3 py-1 text-xs font-semibold ${
+                          organization?.status === "approved"
+                            ? "bg-teal-50 text-teal-700"
+                            : organization?.status === "suspended"
+                              ? "bg-red-50 text-red-700"
+                              : "bg-amber-50 text-amber-700"
+                        }`}
+                      >
+                        {organization?.status}
+                      </span>
+                    </div>
+
+                    {canManageStaff ? (
+                      <div className="mt-5 flex flex-wrap gap-3">
+                        <a
+                          href="/admin/staff"
+                          className="rounded-lg bg-teal-700 px-3 py-2 text-sm font-semibold text-white"
+                        >
+                          Manage staff
+                        </a>
+                        {membership.role === "hospital_owner" ? (
+                          <a
+                            href="/onboarding/organization"
+                            className="rounded-lg border border-slate-300 px-3 py-2 text-sm font-semibold"
+                          >
+                            Create workspace
+                          </a>
+                        ) : null}
+                      </div>
+                    ) : null}
+                  </article>
+                );
+              })}
+            </div>
+
+            <section className="mt-8">
+              <div className="mb-4">
+                <h2 className="text-xl font-bold text-slate-950">
+                  Workspace overview
+                </h2>
+                <p className="mt-1 text-sm text-slate-600">
+                  Core healthcare operations will appear here.
+                </p>
+              </div>
+              <div className="grid gap-4 sm:grid-cols-3">
+                <article className="rounded-xl border border-slate-200 bg-white p-5">
+                  <p className="text-sm text-slate-500">Organizations</p>
+                  <strong className="mt-2 block text-2xl text-slate-950">
+                    {memberships.length}
+                  </strong>
                 </article>
-              );
-            })}
-          </div>
+                <article className="rounded-xl border border-slate-200 bg-white p-5">
+                  <p className="text-sm text-slate-500">Patients</p>
+                  <strong className="mt-2 block text-2xl text-slate-950">0</strong>
+                </article>
+                <article className="rounded-xl border border-slate-200 bg-white p-5">
+                  <p className="text-sm text-slate-500">Appointments</p>
+                  <strong className="mt-2 block text-2xl text-slate-950">0</strong>
+                </article>
+              </div>
+            </section>
+          </>
         ) : (
           <div className="mt-8 rounded-xl border border-dashed border-slate-300 p-8">
             <h2 className="font-semibold text-slate-950">No organization membership</h2>
