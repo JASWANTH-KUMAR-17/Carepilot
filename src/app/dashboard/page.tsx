@@ -30,22 +30,84 @@ export default async function DashboardPage() {
     .filter((id): id is string => Boolean(id));
 
   let patientCount = 0;
-  let appointmentCount = 0;
+  let todayAppointmentCount = 0;
+  let availableBedCount = 0;
+  let occupiedBedCount = 0;
+  let inventoryCount = 0;
+  let lowStockCount = 0;
+  let nearExpiryCount = 0;
+  let activeAllocationCount = 0;
+  let recentAppointments: Array<{
+    id: string;
+    starts_at: string;
+    status: string;
+    reason: string | null;
+  }> = [];
 
   if (organizationIds.length > 0) {
-    const [{ count: patients }, { count: appointments }] = await Promise.all([
+    const [
+      { count: patients },
+      { data: todayAppointments },
+      { data: beds },
+      { data: inventoryItems },
+      { count: activeAllocations },
+    ] = await Promise.all([
       supabase
         .from("patients")
         .select("id", { count: "exact", head: true })
         .in("organization_id", organizationIds),
       supabase
         .from("appointments")
-        .select("id", { count: "exact", head: true })
+        .select("id, starts_at")
+        .in("organization_id", organizationIds)
+        .gte("starts_at", new Date(new Date().setHours(0, 0, 0, 0)).toISOString())
+        .lt("starts_at", new Date(new Date().setHours(24, 0, 0, 0)).toISOString()),
+      supabase
+        .from("hospital_beds")
+        .select("id, status")
         .in("organization_id", organizationIds),
+      supabase
+        .from("inventory_items")
+        .select("id, quantity, minimum_threshold, expiry_date")
+        .in("organization_id", organizationIds),
+      supabase
+        .from("bed_allocations")
+        .select("id", { count: "exact", head: true })
+        .in("organization_id", organizationIds)
+        .is("discharged_at", null),
     ]);
 
     patientCount = patients ?? 0;
-    appointmentCount = appointments ?? 0;
+    todayAppointmentCount = todayAppointments?.length ?? 0;
+    availableBedCount =
+      beds?.filter((bed) => bed.status === "available").length ?? 0;
+    occupiedBedCount =
+      beds?.filter((bed) => bed.status === "occupied").length ?? 0;
+    inventoryCount = inventoryItems?.length ?? 0;
+    lowStockCount =
+      inventoryItems?.filter(
+        (item) => item.quantity <= item.minimum_threshold,
+      ).length ?? 0;
+    nearExpiryCount =
+      inventoryItems?.filter((item) => {
+        if (!item.expiry_date) return false;
+        const expiry = new Date(`${item.expiry_date}T00:00:00`);
+        const now = new Date();
+        const inSixMonths =
+          expiry.getTime() >= now.getTime() &&
+          expiry.getTime() - now.getTime() <= 180 * 86400000;
+        return inSixMonths;
+      }).length ?? 0;
+    activeAllocationCount = activeAllocations ?? 0;
+    const { data: upcoming } = await supabase
+      .from("appointments")
+      .select("id, starts_at, status, reason")
+      .in("organization_id", organizationIds)
+      .in("status", ["scheduled", "confirmed", "rescheduled"])
+      .gte("starts_at", new Date().toISOString())
+      .order("starts_at", { ascending: true })
+      .limit(5);
+    recentAppointments = upcoming ?? [];
   }
 
   return (
@@ -81,6 +143,22 @@ export default async function DashboardPage() {
             <p className="text-xs font-bold uppercase tracking-[0.14em] text-teal-700">CarePilot workspace</p>
             <h1 className="mt-1 text-xl font-black text-slate-950">Good day, {user.email?.split("@")[0]}</h1>
           </div>
+
+          <div className="mt-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+            {[
+              ["Inventory items", inventoryCount, "/inventory", "teal"],
+              ["Low stock alerts", lowStockCount, "/inventory", "amber"],
+              ["Near expiry", nearExpiryCount, "/inventory", "red"],
+              ["Active allocations", activeAllocationCount, "/beds", "blue"],
+            ].map(([label, value, href, color]) => (
+              <a key={String(label)} href={String(href)} className="cp-card rounded-[24px] p-5 transition hover:-translate-y-1">
+                <p className="text-sm font-bold text-slate-500">{label}</p>
+                <strong className={`mt-5 block text-3xl font-black ${
+                  color === "red" ? "text-red-700" : color === "amber" ? "text-amber-700" : color === "teal" ? "text-teal-700" : "text-sky-700"
+                }`}>{value}</strong>
+              </a>
+            ))}
+          </div>
           <div className="flex items-center gap-3">
             <a href="/notifications" className="flex h-10 w-10 items-center justify-center rounded-full border border-slate-200 bg-white text-slate-500">●</a>
             <a href="/onboarding/profile" className="flex h-10 w-10 items-center justify-center rounded-full bg-slate-950 text-sm font-black text-white">
@@ -94,10 +172,10 @@ export default async function DashboardPage() {
             <>
               <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
                 {[
-                  ["Organizations", memberships.length, "/admin/organizations", "teal"],
                   ["Patients", patientCount, "/patients", "blue"],
-                  ["Appointments", appointmentCount, "/appointments", "violet"],
-                  ["Care team", "Directory", "/staff", "amber"],
+                  ["Today's appointments", todayAppointmentCount, "/appointments", "violet"],
+                  ["Available beds", availableBedCount, "/beds", "teal"],
+                  ["Occupied beds", occupiedBedCount, "/beds", "amber"],
                 ].map(([label, value, href, color]) => (
                   <a key={String(label)} href={String(href)} className="cp-card group rounded-[24px] p-5 transition hover:-translate-y-1">
                     <div className="flex items-start justify-between">
@@ -116,39 +194,47 @@ export default async function DashboardPage() {
                 <section className="cp-card rounded-[28px] p-6">
                   <div className="flex items-center justify-between">
                     <div>
-                      <p className="text-xs font-black uppercase tracking-wider text-slate-400">Organizations</p>
-                      <h2 className="mt-2 text-xl font-black">Your workspaces</h2>
+                      <p className="text-xs font-black uppercase tracking-wider text-slate-400">Appointments</p>
+                      <h2 className="mt-2 text-xl font-black">Upcoming visits</h2>
                     </div>
-                    <a href="/onboarding/organization" className="rounded-xl bg-slate-950 px-4 py-2.5 text-xs font-bold text-white">Add workspace</a>
+                    <a href="/appointments" className="rounded-xl bg-slate-950 px-4 py-2.5 text-xs font-bold text-white">Open schedule</a>
                   </div>
                   <div className="mt-5 space-y-3">
-                    {memberships.map((membership) => {
-                      const organization = Array.isArray(membership.organizations) ? membership.organizations[0] : membership.organizations;
-                      return (
-                        <article key={organization?.id} className="flex items-center justify-between rounded-2xl border border-slate-100 bg-slate-50/70 p-4">
-                          <div className="flex items-center gap-3">
-                            <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-teal-700 text-sm font-black text-white">
-                              {(organization?.name || "C").slice(0, 2).toUpperCase()}
-                            </span>
-                            <div>
-                              <p className="font-bold text-slate-950">{organization?.name}</p>
-                              <p className="mt-1 text-xs text-slate-500">{membership.role.replace("_", " ")}</p>
-                            </div>
-                          </div>
-                          <span className={`rounded-full px-3 py-1 text-xs font-bold ${
-                            organization?.status === "approved" ? "bg-teal-100 text-teal-700" : "bg-amber-100 text-amber-700"
-                          }`}>{organization?.status}</span>
-                        </article>
-                      );
-                    })}
+                    {recentAppointments.length === 0 ? (
+                      <p className="rounded-2xl border border-slate-100 bg-slate-50/70 p-4 text-sm text-slate-500">
+                        No upcoming appointments.
+                      </p>
+                    ) : recentAppointments.map((appointment) => (
+                      <article key={appointment.id} className="flex items-center justify-between rounded-2xl border border-slate-100 bg-slate-50/70 p-4">
+                        <div>
+                          <p className="font-bold text-slate-950">{appointment.reason || "Appointment"}</p>
+                          <p className="mt-1 text-xs text-slate-500">{new Date(appointment.starts_at).toLocaleString()}</p>
+                        </div>
+                        <span className="rounded-full bg-violet-100 px-3 py-1 text-xs font-bold text-violet-700">
+                          {appointment.status}
+                        </span>
+                      </article>
+                    ))}
                   </div>
                 </section>
 
                 <section className="overflow-hidden rounded-[28px] bg-slate-950 p-6 text-white">
-                  <p className="text-xs font-black uppercase tracking-wider text-teal-300">CarePilot AI</p>
-                  <h2 className="mt-3 text-2xl font-black">Your operations copilot</h2>
-                  <p className="mt-3 text-sm leading-6 text-slate-300">Ask about workflows, reporting, and care operations.</p>
-                  <a href="/ai" className="mt-7 inline-flex rounded-xl bg-teal-400 px-4 py-3 text-xs font-black text-slate-950">Open assistant</a>
+                  <p className="text-xs font-black uppercase tracking-wider text-teal-300">Operational alerts</p>
+                  <h2 className="mt-3 text-2xl font-black">Capacity and stock</h2>
+                  <div className="mt-5 space-y-3">
+                    <div className="rounded-2xl bg-white/10 p-4">
+                      <p className="text-xs text-slate-300">Low-stock items</p>
+                      <strong className="mt-1 block text-2xl text-amber-300">{lowStockCount}</strong>
+                    </div>
+                    <div className="rounded-2xl bg-white/10 p-4">
+                      <p className="text-xs text-slate-300">Near-expiry items</p>
+                      <strong className="mt-1 block text-2xl text-red-300">{nearExpiryCount}</strong>
+                    </div>
+                    <div className="rounded-2xl bg-white/10 p-4">
+                      <p className="text-xs text-slate-300">Available beds</p>
+                      <strong className="mt-1 block text-2xl text-teal-300">{availableBedCount}</strong>
+                    </div>
+                  </div>
                 </section>
               </div>
 
