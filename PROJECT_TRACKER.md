@@ -1,0 +1,24 @@
+# CarePilot Progress Tracker
+
+| Area | Status | Notes |
+|---|---|---|
+| Project audit | Completed | Existing project, Supabase, GitHub and Vercel baseline reviewed |
+| UI foundation | Completed | Public, login, organization and dashboard experience redesigned |
+| Authentication | Completed | Supabase email/password authentication and protected routes |
+| Multi-hospital system | Implemented | Organizations, memberships and RLS isolation |
+| Permissions | Implemented | Hospital, platform and clinical role boundaries |
+| Hospital branches | Implemented | Branch records and branch management page |
+| Departments | Implemented | Department records and department management page |
+| Doctor management | Implemented | Doctor profiles and schedules in database foundation |
+| Staff management | Completed | Invitations, role changes and status controls |
+| Patient management | Implemented | Registration, search and tenant isolation |
+| Appointment management | Implemented | Scheduling, status and overlap protection |
+| Hospital dashboard | Implemented | Live organization, patient and appointment metrics |
+| Super Admin dashboard | Implemented | Organizations, subscriptions, monitoring and audit |
+| CarePilot AI | Implemented | Provider-independent server-side assistant |
+| Notifications | Implemented | Tenant-scoped in-app notifications |
+| Audit and security | Implemented | Append-only audit events and RLS fixes |
+| Subscription system | Implemented | Plans, limits and organization subscriptions |
+| Security testing | Testing | Remote object checks pass; Docker-based pgTAP needs Docker or Podman |
+| Performance testing | Not started | Lighthouse and load testing pending |
+| Billing | Deferred | No payment provider or real charges enabled |
