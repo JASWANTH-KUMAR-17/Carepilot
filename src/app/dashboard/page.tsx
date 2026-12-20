@@ -1,4 +1,5 @@
 import { redirect } from "next/navigation";
+import Link from "next/link";
 
 import { createClient } from "@/lib/supabase/server";
 
@@ -56,7 +57,7 @@ export default async function DashboardPage() {
         </a>
         <nav className="mt-9 space-y-1 text-sm font-bold text-slate-500">
           <a href="/dashboard" className="flex items-center gap-3 rounded-xl bg-teal-50 px-3 py-3 text-teal-800"><span>⌂</span> Overview</a>
-          <a href="/patients" className="flex items-center gap-3 rounded-xl px-3 py-3 transition hover:bg-slate-50"><span>♙</span> Patients</a>
+          <Link href="/patients" className="flex items-center gap-3 rounded-xl px-3 py-3 transition hover:bg-slate-50"><span>♙</span> Patients</Link>
           <a href="/appointments" className="flex items-center gap-3 rounded-xl px-3 py-3 transition hover:bg-slate-50"><span>▦</span> Appointments</a>
           <a href="/medical-records" className="flex items-center gap-3 rounded-xl px-3 py-3 transition hover:bg-slate-50"><span>▤</span> Medical records</a>
           <a href="/staff" className="flex items-center gap-3 rounded-xl px-3 py-3 transition hover:bg-slate-50"><span>✚</span> Care team</a>

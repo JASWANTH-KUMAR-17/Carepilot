@@ -21,6 +21,15 @@ type Patient = {
   status: string;
 };
 
+type DuplicateMatch = {
+  id: string;
+  patient_code: string | null;
+  full_name: string;
+  phone: string;
+  email: string | null;
+  match_reason: string;
+};
+
 export default function PatientsPage() {
   const router = useRouter();
   const [organizations, setOrganizations] = useState<Organization[]>([]);
@@ -42,6 +51,7 @@ export default function PatientsPage() {
   const [message, setMessage] = useState("");
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const [duplicateMatches, setDuplicateMatches] = useState<DuplicateMatch[]>([]);
 
   useEffect(() => {
     async function load() {
@@ -168,6 +178,27 @@ export default function PatientsPage() {
     if (!user) {
       setSaving(false);
       router.push("/login");
+      return;
+    }
+
+    const { data: duplicateData } = await supabase.rpc(
+      "find_duplicate_patients",
+      {
+        p_organization_id: organizationId,
+        p_full_name: fullName.trim(),
+        p_phone: phone.trim(),
+        p_email: email.trim() ? email.trim().toLowerCase() : null,
+      },
+    );
+
+    const matches = (duplicateData ?? []) as DuplicateMatch[];
+    setDuplicateMatches(matches);
+
+    if (matches.length > 0) {
+      setSaving(false);
+      setError(
+        "Possible duplicate patient found. Review the matches before registration.",
+      );
       return;
     }
 
@@ -414,6 +445,28 @@ export default function PatientsPage() {
                   {error}
                 </p>
               ) : null}
+              {duplicateMatches.length > 0 ? (
+                <div className="mt-4 rounded-xl border border-amber-200 bg-amber-50 p-4">
+                  <p className="text-sm font-bold text-amber-900">
+                    Possible matching patients
+                  </p>
+                  <div className="mt-3 space-y-2">
+                    {duplicateMatches.map((match) => (
+                      <a
+                        key={match.id}
+                        href={`/patients/${match.id}`}
+                        className="block rounded-lg border border-amber-100 bg-white px-3 py-2 text-sm"
+                      >
+                        <strong>{match.full_name}</strong>
+                        {" · "}
+                        {match.patient_code || "No CP ID"}
+                        {" · matched by "}
+                        {match.match_reason}
+                      </a>
+                    ))}
+                  </div>
+                </div>
+              ) : null}
               {message ? (
                 <p role="status" className="mt-4 text-sm text-teal-700">
                   {message}
@@ -460,8 +513,14 @@ export default function PatientsPage() {
                     className="grid gap-2 border-b border-slate-200 p-5 last:border-b-0 sm:grid-cols-4"
                   >
                     <div>
-                      <p className="font-semibold text-slate-950">
+                      <a
+                        href={`/patients/${patient.id}`}
+                        className="font-semibold text-slate-950 hover:text-teal-700"
+                      >
                         {patient.full_name}
+                      </a>
+                      <p className="mt-1 text-xs text-slate-500">
+                        {patient.patient_code || "Patient ID pending"}
                       </p>
                       <p className="text-sm text-slate-500">{patient.status}</p>
                     </div>
