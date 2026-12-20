@@ -56,6 +56,12 @@ export default async function DashboardPage() {
             <p className="mt-2 text-sm text-slate-600">
               Ask an organization owner or administrator to invite you.
             </p>
+            <a
+              href="/onboarding/organization"
+              className="mt-5 inline-flex rounded-lg bg-teal-700 px-4 py-2.5 text-sm font-semibold text-white"
+            >
+              Create an organization
+            </a>
           </div>
         )}
 
