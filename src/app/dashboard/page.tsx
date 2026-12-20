@@ -151,6 +151,16 @@ export default async function DashboardPage() {
                     Open medical records
                   </a>
                 </article>
+                <article className="rounded-xl border border-slate-200 bg-white p-5 sm:col-span-3">
+                  <p className="text-sm text-slate-500">Security</p>
+                  <strong className="mt-2 block text-2xl text-slate-950">Audit trail</strong>
+                  <a
+                    href="/admin/audit"
+                    className="mt-3 inline-flex text-sm font-semibold text-teal-700"
+                  >
+                    Open audit events
+                  </a>
+                </article>
               </div>
             </section>
           </>
