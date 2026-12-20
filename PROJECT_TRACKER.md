@@ -13,7 +13,7 @@
 | Staff management | Completed | Invitations, role changes and status controls |
 | Patient management | Completed | CP patient IDs, duplicate detection, consent timeline, profile view, archival, private documents, export and audited corrections verified |
 | Appointment management | Completed | Scheduling, conflict prevention, status history, rescheduling and reasoned cancellation |
-| Hospital dashboard | Implemented | Live organization, patient and appointment metrics |
+| Hospital dashboard | Completed | Live patient, appointment, bed, inventory and allocation metrics |
 | Super Admin dashboard | Implemented | Organizations, subscriptions, monitoring and audit |
 | CarePilot AI | Implemented | Provider-independent server-side assistant |
 | Notifications | Implemented | Tenant-scoped in-app notifications |
