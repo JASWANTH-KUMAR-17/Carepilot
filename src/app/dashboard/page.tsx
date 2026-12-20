@@ -235,6 +235,18 @@ export default async function DashboardPage() {
                     Open notifications
                   </a>
                 </article>
+                <article className="rounded-xl border border-slate-200 bg-white p-5 sm:col-span-3">
+                  <p className="text-sm text-slate-500">Administration</p>
+                  <strong className="mt-2 block text-2xl text-slate-950">
+                    Organization settings
+                  </strong>
+                  <a
+                    href="/admin/settings"
+                    className="mt-3 inline-flex text-sm font-semibold text-teal-700"
+                  >
+                    Open settings
+                  </a>
+                </article>
               </div>
             </section>
           </>
