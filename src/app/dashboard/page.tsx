@@ -19,6 +19,34 @@ export default async function DashboardPage() {
     .select("role, status, organizations(id, name, slug, status)")
     .eq("user_id", user.id);
 
+  const organizationIds = (memberships ?? [])
+    .map((membership) => {
+      const organization = Array.isArray(membership.organizations)
+        ? membership.organizations[0]
+        : membership.organizations;
+      return organization?.id;
+    })
+    .filter((id): id is string => Boolean(id));
+
+  let patientCount = 0;
+  let appointmentCount = 0;
+
+  if (organizationIds.length > 0) {
+    const [{ count: patients }, { count: appointments }] = await Promise.all([
+      supabase
+        .from("patients")
+        .select("id", { count: "exact", head: true })
+        .in("organization_id", organizationIds),
+      supabase
+        .from("appointments")
+        .select("id", { count: "exact", head: true })
+        .in("organization_id", organizationIds),
+    ]);
+
+    patientCount = patients ?? 0;
+    appointmentCount = appointments ?? 0;
+  }
+
   return (
     <main className="min-h-screen px-6 py-12">
       <div className="mx-auto max-w-5xl">
@@ -113,7 +141,7 @@ export default async function DashboardPage() {
                 </article>
                 <article className="rounded-xl border border-slate-200 bg-white p-5">
                   <p className="text-sm text-slate-500">Patients</p>
-                  <strong className="mt-2 block text-2xl text-slate-950">0</strong>
+                  <strong className="mt-2 block text-2xl text-slate-950">{patientCount}</strong>
                   <a
                     href="/patients"
                     className="mt-3 inline-flex text-sm font-semibold text-teal-700"
@@ -123,7 +151,7 @@ export default async function DashboardPage() {
                 </article>
                 <article className="rounded-xl border border-slate-200 bg-white p-5">
                   <p className="text-sm text-slate-500">Appointments</p>
-                  <strong className="mt-2 block text-2xl text-slate-950">0</strong>
+                  <strong className="mt-2 block text-2xl text-slate-950">{appointmentCount}</strong>
                   <a
                     href="/appointments"
                     className="mt-3 inline-flex text-sm font-semibold text-teal-700"
