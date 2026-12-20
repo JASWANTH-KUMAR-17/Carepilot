@@ -20,6 +20,7 @@
 | Audit and security | Implemented | Append-only audit events and RLS fixes |
 | Subscription system | Implemented | Plans, limits and organization subscriptions |
 | Inventory management | Completed | Add items, filters, stock transactions and transaction history |
+| Bed management | Completed | Bed registration, allocation, discharge, duplicate-allocation prevention and history |
 | Security testing | Testing | Remote object checks pass; Docker-based pgTAP needs Docker or Podman |
 | Performance testing | Not started | Lighthouse and load testing pending |
 | Billing | Deferred | No payment provider or real charges enabled |
