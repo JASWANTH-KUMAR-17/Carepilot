@@ -11,7 +11,7 @@
 | Departments | Implemented | Department records and department management page |
 | Doctor management | Implemented | Doctor profiles and schedules in database foundation |
 | Staff management | Completed | Invitations, role changes and status controls |
-| Patient management | Testing | CP patient IDs, consent, profile fields and search implemented; documents/timeline pending verification |
+| Patient management | Testing | CP patient IDs, duplicate detection, consent timeline, profile view and archival implemented; document upload pending |
 | Appointment management | Implemented | Scheduling, status and overlap protection |
 | Hospital dashboard | Implemented | Live organization, patient and appointment metrics |
 | Super Admin dashboard | Implemented | Organizations, subscriptions, monitoring and audit |
