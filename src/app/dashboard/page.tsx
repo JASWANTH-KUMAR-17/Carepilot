@@ -141,6 +141,16 @@ export default async function DashboardPage() {
                     Open staff directory
                   </a>
                 </article>
+                <article className="rounded-xl border border-slate-200 bg-white p-5 sm:col-span-3">
+                  <p className="text-sm text-slate-500">Clinical records</p>
+                  <strong className="mt-2 block text-2xl text-slate-950">Patient chart</strong>
+                  <a
+                    href="/medical-records"
+                    className="mt-3 inline-flex text-sm font-semibold text-teal-700"
+                  >
+                    Open medical records
+                  </a>
+                </article>
               </div>
             </section>
           </>
