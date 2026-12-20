@@ -183,6 +183,18 @@ export default async function DashboardPage() {
                     Open CarePilot AI
                   </a>
                 </article>
+                <article className="rounded-xl border border-slate-200 bg-white p-5 sm:col-span-3">
+                  <p className="text-sm text-slate-500">Platform plans</p>
+                  <strong className="mt-2 block text-2xl text-slate-950">
+                    Subscription management
+                  </strong>
+                  <a
+                    href="/admin/subscriptions"
+                    className="mt-3 inline-flex text-sm font-semibold text-teal-700"
+                  >
+                    Open subscription plans
+                  </a>
+                </article>
               </div>
             </section>
           </>
